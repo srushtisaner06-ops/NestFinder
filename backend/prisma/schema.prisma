@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  RENTER
+  ADMIN
+}
+
+enum PropertyType {
+  Apartment
+  Villa
+  Studio
+  PG
+  Independent_House @map("Independent House")
+}
+
+enum BHKType {
+  RK_1   @map("1RK")
+  BHK_1  @map("1BHK")
+  BHK_2  @map("2BHK")
+  BHK_3  @map("3BHK")
+  BHK_4  @map("4BHK+")
+}
+
+enum FurnishedStatus {
+  Furnished
+  Semi_Furnished @map("Semi-Furnished")
+  Unfurnished
+}
+
+enum VerificationStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+enum AvailabilityStatus {
+  Available
+  Rented
+  Unavailable
+}
+
+enum BookingStatus {
+  Pending
+  Confirmed
+  Cancelled
+  Completed
+}
+
+enum PaymentStatus {
+  Pending
+  Success
+  Failed
+  Refunded
+}
+
+enum PaymentType {
+  BookingDeposit
+  Rent
+  SecurityDeposit
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  password    String
+  name        String
+  phone       String?
+  role        UserRole @default(RENTER)
+  avatarUrl   String?
+  bio         String?
+  city        String?
+  preferences Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  properties        Property[]
+  bookings          Booking[]
+  favorites         Favorite[]
+  reviews           Review[]
+  payments          Payment[]
+  chatHistories     ChatHistory[]
+  aiRecommendations AIRecommendation[]
+
+  @@map("users")
+}
+
+model Property {
+  id                 String             @id @default(cuid())
+  title              String
+  description        String
+  price              Float
+  city               String
+  state              String
+  country            String             @default("India")
+  address            String
+  latitude           Float
+  longitude          Float
+  propertyType       PropertyType
+  bhkType            BHKType
+  bathrooms          Int
+  areaSqFt           Float
+  furnishedStatus    FurnishedStatus
+  amenities          Json                 @default("[]")
+  images             Json                 @default("[]")
+  ownerId            String
+  availabilityStatus AvailabilityStatus @default(Available)
+  verificationStatus VerificationStatus @default(Pending)
+  nearbyPlaces       Json               @default("[]")
+  aiSummary          String?
+  rules              Json                 @default("[]")
+  petFriendly        Boolean            @default(false)
+  parkingAvailable   Boolean            @default(false)
+  embedding          Json                 @default("[]")
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  owner    User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+  favorites Favorite[]
+  reviews  Review[]
+  payments Payment[]
+  chatHistories ChatHistory[]
+
+  @@index([city])
+  @@index([price])
+  @@index([verificationStatus])
+  @@index([ownerId])
+  @@map("properties")
+}
+
+model Booking {
+  id         String        @id @default(cuid())
+  propertyId String
+  renterId   String
+  visitDate  DateTime
+  visitTime  String
+  status     BookingStatus @default(Pending)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  renter   User     @relation(fields: [renterId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([renterId])
+  @@index([propertyId])
+  @@map("bookings")
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@map("favorites")
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  userId        String
+  propertyId    String?
+  bookingId     String?
+  amount        Float
+  currency      String        @default("INR")
+  type          PaymentType
+  status        PaymentStatus @default(Pending)
+  transactionId String?
+  metadata      Json?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  booking  Booking?  @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@map("payments")
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  propertyId String
+  userId     String
+  rating     Int
+  comment    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([propertyId, userId])
+  @@map("reviews")
+}
+
+model ChatHistory {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  messages   Json     @default("[]")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@map("chat_histories")
+}
+
+model AIRecommendation {
+  id          String   @id @default(cuid())
+  userId      String
+  quizAnswers Json
+  propertyIds Json
+  score       Float
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_recommendations")
+}

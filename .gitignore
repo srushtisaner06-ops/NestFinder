@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+.env
+.env.local
+.env.*
+!.env.example
+!**/.env.example
+*.log
+.DS_Store
+coverage/
+.prisma/
+*.db
+*.db-journal
+backend/prisma/dev.db
