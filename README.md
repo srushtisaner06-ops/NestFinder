@@ -1,5 +1,7 @@
 # NestFinder
 
+🏠 Smart Real Estate Discovery Platform — property owners list homes, renters discover properties, and AI matches users based on preferences and budget.
+
 AI-powered real estate rental platform — discover, compare, and book verified rental properties with smart recommendations.
 
 ## Tech Stack
